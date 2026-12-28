@@ -1,0 +1,83 @@
+#define MQ2 A0
+#define PIR 2
+#define TRIG 3
+#define ECHO 4
+#define LED 5
+#define BUZZER 6
+
+int gasLevel;
+int motion;
+long duration;
+float distance;
+
+void setup() {
+  pinMode(MQ2, INPUT);
+  pinMode(PIR, INPUT);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(LED, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+
+  Serial.begin(9600);
+}
+
+void loop() {
+
+  // Read gas sensor
+  gasLevel = analogRead(MQ2);
+
+  // Read PIR sensor
+  motion = digitalRead(PIR);
+
+  // Measure distance
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+
+  duration = pulseIn(ECHO, HIGH, 30000);
+
+  if (duration == 0) {
+    distance = -1;
+  } else {
+    distance = duration * 0.0343 / 2;
+  }
+
+  // Check danger condition
+  bool danger = (gasLevel > 400 || motion == HIGH);
+
+  // Control LED and buzzer
+  digitalWrite(LED, danger ? HIGH : LOW);
+  digitalWrite(BUZZER, danger ? HIGH : LOW);
+
+  // Display output
+  Serial.print("Gas Level: ");
+  Serial.println(gasLevel);
+
+  Serial.print("Motion: ");
+  if (motion == HIGH) {
+    Serial.println("DETECTED");
+  } else {
+    Serial.println("NOT DETECTED");
+  }
+
+  Serial.print("Distance: ");
+  if (distance < 0) {
+    Serial.println("No Echo");
+  } else {
+    Serial.print(distance, 1);
+    Serial.println(" cm");
+  }
+
+  if (danger) {
+    Serial.println("WARNING! DANGER DETECTED");
+  } else {
+    Serial.println("SYSTEM SAFE");
+  }
+
+  Serial.println("------------------------");
+
+  delay(1000);
+}
